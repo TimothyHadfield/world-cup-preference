@@ -27,6 +27,7 @@ None project-specific yet. Global rules apply.
 
 ## Decisions
 - 2026-10-16: group-card "advance %" uses the full run's Round of 32 rate (`reachedKO`), matching its own label and section 2.
+- 2026-12-01: projected bracket columns are in bracket order (each match beside its two feeders); search knows common names (USA, Turkey, Holland) and never matches mid-word; inputs are 16px on phones (no iOS zoom). `R32`/`LATER` match Wikipedia's knockout page. Checks: `NODE_PATH=<folder with jsdom>/node_modules node docs/check.js`.
 
 ## NOT verified
 - Real iPhone rendering (only Safari's engine via phone-view at 393px).
