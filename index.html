@@ -37,6 +37,7 @@
     width:100%; background:#0c1a14; color:var(--txt); border:1px solid var(--line);
     border-radius:9px; padding:9px 11px; font-size:14px; outline:none; font-family:inherit;
   }
+  @media(max-width:780px){select,input[type=text]{font-size:16px}} /* under 16px, iPhone zooms the page in on tap */
   option{background:#0c1a14; color:var(--txt)}
   select:focus,input:focus{border-color:var(--accent)}
   .fav-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:10px}
@@ -189,7 +190,7 @@
 
   <footer>
     <p>Model: World Football Elo ratings (June 2026) → per-match win/draw/loss probabilities → Monte-Carlo simulation of the full tournament. Hosts (🇺🇸🇨🇦🇲🇽) get a home-field bonus. Recommendations show the result that maximizes your favorite's title chance; confidence reflects how much the match swings those odds, discounted for simulation noise — so a match that barely changes your odds (or is too close to call) reads low even if one result is technically better. More simulations = steadier numbers.</p>
-    <p>Data: <a href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_draw" target="_blank">2026 draw</a> · <a href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_knockout_stage" target="_blank">bracket structure</a> · <a href="https://www.eloratings.net/" target="_blank">Elo ratings</a>. An entertainment tool, not betting advice.</p>
+    <p>Data: <a href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_draw" target="_blank" rel="noopener">2026 draw</a> · <a href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_knockout_stage" target="_blank" rel="noopener">bracket structure</a> · <a href="https://www.eloratings.net/" target="_blank" rel="noopener">Elo ratings</a>. An entertainment tool, not betting advice.</p>
   </footer>
 
 </div>
@@ -756,9 +757,11 @@ function renderBracket(){
   LATER.forEach(m=>{ const a=wmap[m.s[0]], b=wmap[m.s[1]]; wmap[m.id]=det(a,b); fillLater[m.id]={a,b,w:wmap[m.id]}; });
 
   // build columns: R32(16) R16(8) QF(4) SF(2) Final(1)
+  // in bracket order, so each match sits beside the two matches that feed it (match numbers don't)
+  const R32_ORDER=[74,77,73,75,83,84,81,82,76,78,79,80,86,88,85,87], R16_ORDER=[89,90,93,94,91,92,95,96];
   const cols=[
-    {name:"Round of 32", matches:fillR32.map(x=>[x.a,x.b])},
-    {name:"Round of 16", matches:[89,90,91,92,93,94,95,96].map(id=>[fillLater[id].a,fillLater[id].b])},
+    {name:"Round of 32", matches:R32_ORDER.map(id=>fillR32.find(x=>x.id===id)).map(x=>[x.a,x.b])},
+    {name:"Round of 16", matches:R16_ORDER.map(id=>[fillLater[id].a,fillLater[id].b])},
     {name:"Quarter-finals", matches:[97,98,99,100].map(id=>[fillLater[id].a,fillLater[id].b])},
     {name:"Semi-finals", matches:[101,102].map(id=>[fillLater[id].a,fillLater[id].b])},
     {name:"Final", matches:[[fillLater[103].a,fillLater[103].b]]},
@@ -786,14 +789,17 @@ function renderBracket(){
 }
 
 /* ---- Search ---- */
+const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.'’]/g,"").replace(/&/g,"and").replace(/\s+/g," ").trim().toLowerCase();
+const NICKNAMES={us:"united states",usa:"united states",america:"united states",korea:"south korea","korea republic":"south korea",
+  "czech republic":"czechia",turkey:"türkiye",bosnia:"bosnia & herz.","bosnia and herzegovina":"bosnia & herz.",holland:"netherlands",
+  "cote divoire":"ivory coast","cabo verde":"cape verde",congo:"dr congo",drc:"dr congo"};
 function findTeam(str){
-  str=str.trim().toLowerCase();
+  str=plain(str);
   if(!str) return null;
-  if(TEAM_BY_NAME[str]) return TEAM_BY_NAME[str];
-  let hit=TEAMS.find(t=>t.name.toLowerCase().startsWith(str));
-  if(hit) return hit;
-  hit=TEAMS.find(t=>t.name.toLowerCase().includes(str));
-  return hit||null;
+  if(NICKNAMES[str]) return TEAM_BY_NAME[NICKNAMES[str]];
+  // the start of the name, or of any word in it ("arabia"), never the middle of a word ("us" in "Austria")
+  return TEAMS.find(t=>plain(t.name)===str) || TEAMS.find(t=>plain(t.name).startsWith(str))
+    || TEAMS.find(t=>plain(t.name).includes(" "+str)) || null;
 }
 // typed text is shown back to the user: escape it so it can't inject HTML
 function esc(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
